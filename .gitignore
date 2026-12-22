@@ -6,3 +6,4 @@ __pycache__/
 venv/
 data/auth.json
 data/menus/*.json
+

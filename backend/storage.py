@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,7 +11,22 @@ from typing import Optional
 from .models import AppSettings, WeeklyMenu
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+SEED_DATA_DIR = BASE_DIR / "data"
+
+
+def _resolve_data_dir() -> Path:
+    custom = os.environ.get("BARLITO_DATA_DIR", "").strip()
+    if custom:
+        return Path(custom)
+    if os.environ.get("VERCEL"):
+        tmp_data = Path("/tmp/barlito_data")
+        if not tmp_data.exists() and SEED_DATA_DIR.exists():
+            shutil.copytree(SEED_DATA_DIR, tmp_data, dirs_exist_ok=True)
+        return tmp_data
+    return SEED_DATA_DIR
+
+
+DATA_DIR = _resolve_data_dir()
 MENUS_DIR = DATA_DIR / "menus"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 LOGO_DIR = DATA_DIR / "logo"

@@ -108,8 +108,11 @@ def _ensure_fonts() -> None:
     if _FONTS_REGISTERED:
         return
 
+    fonts_dir = Path(__file__).resolve().parent / "assets" / "fonts"
+
     sans_regular = _find_font(
         [
+            str(fonts_dir / "Arial.ttf"),
             "/System/Library/Fonts/Supplemental/Arial.ttf",
             "/Library/Fonts/Arial.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -118,6 +121,7 @@ def _ensure_fonts() -> None:
     )
     sans_bold = _find_font(
         [
+            str(fonts_dir / "Arial Bold.ttf"),
             "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
             "/Library/Fonts/Arial Bold.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -126,6 +130,7 @@ def _ensure_fonts() -> None:
     )
     sans_italic = _find_font(
         [
+            str(fonts_dir / "Arial Italic.ttf"),
             "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
             "/Library/Fonts/Arial Italic.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
@@ -134,6 +139,7 @@ def _ensure_fonts() -> None:
     )
     serif_bold = _find_font(
         [
+            str(fonts_dir / "Georgia Bold.ttf"),
             "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
             "/Library/Fonts/Georgia Bold.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
@@ -141,6 +147,7 @@ def _ensure_fonts() -> None:
     )
     serif_regular = _find_font(
         [
+            str(fonts_dir / "Georgia.ttf"),
             "/System/Library/Fonts/Supplemental/Georgia.ttf",
             "/Library/Fonts/Georgia.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
