@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="sl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tedenski jedilnik — Priprava menijev in izvoz PDF</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/barlito_logo.png" alt="Barlito" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-title">Tedenski jedilnik</span>
+          <span class="brand-sub">Enkratni vnos, izvoz PDF</span>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Glavna navigacija">
+        <button class="tab-btn active" data-tab="editor">1. Vnos menija</button>
+        <button class="tab-btn" data-tab="export">2. Predogled in izvoz PDF</button>
+        <button class="tab-btn" data-tab="saved">Shranjeni meniji</button>
+        <button class="tab-btn" data-tab="settings">Nastavitve</button>
+        <button id="btn-logout" class="tab-btn hidden" type="button">Odjava</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="auth-overlay" class="auth-overlay hidden">
+    <div class="card auth-card">
+      <img src="/barlito_logo.png" alt="Barlito" class="auth-logo" />
+      <h2 id="auth-title">Prijava v Tedenski jedilnik</h2>
+      <p id="auth-desc" class="muted">Vnesite kodo za dostop do programa.</p>
+      <form id="auth-form" class="auth-form">
+        <div class="field-group">
+          <label for="auth-code-input">Koda za dostop</label>
+          <input id="auth-code-input" type="password" placeholder="Vnesite kodo (min. 4 znaki)" required
+            autocomplete="current-password" />
+        </div>
+        <div id="auth-confirm-wrap" class="field-group hidden">
+          <label for="auth-code-confirm">Ponovite kodo za dostop</label>
+          <input id="auth-code-confirm" type="password" placeholder="Ponovite kodo" autocomplete="new-password" />
+        </div>
+        <div id="auth-error" class="alert alert-warning hidden"></div>
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-block">Prijava</button>
+      </form>
+    </div>
+  </div>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: EDITOR -->
+    <section id="tab-editor" class="tab-panel active">
+      <div class="card toolbar-card">
+        <div class="toolbar-row">
+          <div class="field-group">
+            <label for="menu-title">Naslov tedenskega menija</label>
+            <input id="menu-title" type="text" placeholder="npr. Teden 52 (21. 12. – 25. 12. 2026)" />
+          </div>
+          <div class="field-group small">
+            <label for="week-start">Začetek tedna (ponedeljek)</label>
+            <input id="week-start" type="date" />
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="action-group">
+            <button id="btn-save-menu" class="btn btn-primary">Shrani meni</button>
+            <button id="btn-new-menu" class="btn btn-secondary">Nov meni</button>
+            <button id="btn-translate-missing" class="btn btn-outline">Prevedi manjkajoče v EN</button>
+            <label class="checkbox-inline">
+              <input id="toggle-auto-translate" type="checkbox" checked />
+              Samodejni prevod v EN
+            </label>
+          </div>
+          <div class="action-group">
+            <input id="excel-file-input" type="file"
+              accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+              class="hidden" />
+            <button id="btn-import-excel" class="btn btn-outline" type="button">Uvozi Excel (.xlsx / .csv)</button>
+            <a href="/api/sample-excel" class="btn btn-link" download>Prenesi vzorčni Excel</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="import-warnings" class="alert alert-warning hidden"></div>
+
+      <div id="days-container" class="days-grid"></div>
+
+      <div class="bottom-cta">
+        <button id="btn-go-export" class="btn btn-primary btn-lg">
+          Naprej na predogled in izvoz PDF &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: PREVIEW & EXPORT -->
+    <section id="tab-export" class="tab-panel">
+      <div class="export-layout">
+        <div class="export-sidebar">
+          <div class="card">
+            <h2>Izbira dokumenta</h2>
+            <div class="radio-cards">
+              <label class="radio-card">
+                <input type="radio" name="export-preset" value="styled_sl" checked />
+                <div>
+                  <strong>BRAGG (SL)</strong>
+                  <span>»Dnevna ponudba« z oblikovanjem in logotipom</span>
+                </div>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="export-preset" value="styled_en" />
+                <div>
+                  <strong>BRAGG (ANG)</strong>
+                  <span>»Daily Menu« v angleščini z oblikovanjem in logotipom</span>
+                </div>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="export-preset" value="email_sl" />
+                <div>
+                  <strong>Kuhinja</strong>
+                  <span>Preprosta pregledna tabela v slovenščini na večje (za kuhinjo)</span>
+                </div>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="export-preset" value="list_sl" />
+                <div>
+                  <strong>Zunanji</strong>
+                  <span>Pokončni A4 seznam jedi v slovenščini z izbiro prikaza (npr. za e-pošto)</span>
+                </div>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="export-preset" value="riko_sl" />
+                <div>
+                  <strong>Riko</strong>
+                  <span>Preprost slovenski PDF samo z glavnimi jedmi, označenimi za Riko</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Kategorije za izvoz</h2>
+            <div class="preset-chips">
+              <button type="button" class="chip" data-cats="glavna_jed">Samo glavne jedi</button>
+              <button type="button" class="chip" data-cats="juha,glavna_jed">Juhe in glavne jedi</button>
+              <button type="button" class="chip" data-cats="glavna_jed,sladica">Glavne jedi in sladice</button>
+              <button type="button" class="chip" data-cats="juha,glavna_jed,sladica">Vse kategorije</button>
+            </div>
+            <div class="cat-checkboxes">
+              <label><input type="checkbox" class="export-cat" value="juha" checked /> Juhe</label>
+              <label><input type="checkbox" class="export-cat" value="glavna_jed" checked /> Glavne jedi</label>
+              <div id="main-type-subfilters" class="sub-checkboxes">
+                <label><input type="checkbox" class="export-main-type" value="vegi" checked /> Vegi</label>
+                <label><input type="checkbox" class="export-main-type" value="riba" checked /> Riba</label>
+                <label><input type="checkbox" class="export-main-type" value="mesna" checked /> Mesna</label>
+              </div>
+              <label><input type="checkbox" class="export-cat" value="sladica" checked /> Sladice</label>
+            </div>
+            <div class="field-group" style="margin-top: 12px;">
+              <label for="export-orientation">Postavitev strani</label>
+              <select id="export-orientation">
+                <option value="landscape" selected>Ležeči A4</option>
+                <option value="portrait">Pokončni A4</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="validation-box" class="alert alert-warning hidden"></div>
+
+          <div class="card export-actions-card">
+            <button id="btn-refresh-preview" class="btn btn-secondary btn-block">Osveži predogled</button>
+            <button id="btn-download-pdf" class="btn btn-primary btn-block btn-lg">Prenesi PDF</button>
+          </div>
+        </div>
+
+        <div class="export-preview-pane">
+          <div class="card preview-card">
+            <div class="preview-header">
+              <h2>Predogled PDF dokumenta</h2>
+              <span id="preview-status" class="muted"></span>
+            </div>
+            <div class="preview-frame-wrap">
+              <iframe id="pdf-preview-frame" title="Predogled PDF menija"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED MENUS -->
+    <section id="tab-saved" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <h2>Shranjeni tedenski meniji</h2>
+          <button id="btn-refresh-saved" class="btn btn-secondary">Osveži seznam</button>
+        </div>
+        <p class="muted">Tukaj lahko ponovno odprete prejšnje tedenske menije. Oblikovna predloga ostane enaka.</p>
+        <div id="saved-menus-list" class="saved-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="settings-grid">
+        <div class="card">
+          <h2>Splošne nastavitve menija</h2>
+          <div class="field-group">
+            <label for="set-company-info">Podatki podjetja (drobno besedilo na dnu menija)</label>
+            <textarea id="set-company-info" rows="4"
+              placeholder="Gostilna Primer d.o.o., Slovenska cesta 1, 1000 Ljubljana&#10;ID za DDV: SI12345678 | Tel: 01 234 56 78 | info@primer.si"></textarea>
+          </div>
+          <div class="field-group small">
+            <label for="set-accent">Nežen barvni poudarek</label>
+            <div class="color-row">
+              <input id="set-accent" type="color" value="#8C6D46" />
+              <span id="set-accent-hex" class="muted">#8C6D46</span>
+            </div>
+          </div>
+          <button id="btn-save-settings" class="btn btn-primary">Shrani nastavitve</button>
+        </div>
+
+        <div class="card">
+          <h2>Logotip podjetja</h2>
+          <p class="muted">Logotip se prikaže v spodnjem desnem kotu oblikovanih menijev (SL in EN). Na PDF-ju za
+            e-pošto se ne prikaže.</p>
+          <div id="logo-preview-box" class="logo-preview-box">
+            <span class="muted">Logotip še ni naložen.</span>
+          </div>
+          <div class="logo-actions">
+            <input id="logo-file-input" type="file" accept=".png,.jpg,.jpeg,.webp" class="hidden" />
+            <button id="btn-upload-logo" class="btn btn-outline">Naloži logotip (PNG / JPG)</button>
+            <button id="btn-delete-logo" class="btn btn-danger hidden">Odstrani logotip</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Dostop in varnost</h2>
+          <p class="muted">Spremenite kodo za dostop do programa.</p>
+          <div class="field-group">
+            <label for="sec-current-code">Trenutna koda</label>
+            <input id="sec-current-code" type="password" placeholder="Trenutna koda" />
+          </div>
+          <div class="field-group">
+            <label for="sec-new-code">Nova koda (min. 4 znaki)</label>
+            <input id="sec-new-code" type="password" placeholder="Nova koda" />
+          </div>
+          <button id="btn-change-code" class="btn btn-outline" type="button">Spremeni kodo za dostop</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
