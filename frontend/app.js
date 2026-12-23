@@ -124,7 +124,7 @@ function saveDraft() {
     if (currentMenu) {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(currentMenu));
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function loadDraft() {
@@ -133,7 +133,7 @@ function loadDraft() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.days)) return parsed;
-  } catch (_) {}
+  } catch (_) { }
   return null;
 }
 
@@ -609,7 +609,7 @@ async function translateFromBrowser(slText) {
         }
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Fallback: MyMemory free translation API
   try {
@@ -625,7 +625,7 @@ async function translateFromBrowser(slText) {
         return txt.charAt(0).toUpperCase() + txt.slice(1);
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   return "";
 }
@@ -646,7 +646,7 @@ async function translateSingleText(slText) {
       }
       backendFallback = item?.translated_text || "";
     }
-  } catch (_) {}
+  } catch (_) { }
 
   const browserTr = await translateFromBrowser(slText);
   if (browserTr) {
@@ -654,7 +654,7 @@ async function translateSingleText(slText) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ source_text: slText, translated_text: browserTr }),
-    }).catch(() => {});
+    }).catch(() => { });
     return browserTr;
   }
 
