@@ -1023,7 +1023,11 @@ async function init() {
     }
     document.getElementById("auth-code-input").value = "";
     document.getElementById("auth-code-confirm").value = "";
-    await checkAuthAndBoot();
+    document.getElementById("auth-overlay").classList.add("hidden");
+    document.getElementById("btn-logout").classList.remove("hidden");
+    try {
+      await loadSettings();
+    } catch (_) {}
   });
 
   document.getElementById("btn-logout").addEventListener("click", async () => {

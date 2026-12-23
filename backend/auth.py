@@ -46,6 +46,9 @@ def _get_secret() -> str:
     env_code = os.environ.get("BARLITO_ACCESS_CODE", "").strip()
     if env_code:
         return hashlib.sha256(f"barlito-session:{env_code}".encode("utf-8")).hexdigest()
+    if os.environ.get("VERCEL"):
+        vercel_seed = os.environ.get("VERCEL_PROJECT_ID") or "barlito-vercel-default"
+        return hashlib.sha256(f"barlito-vercel:{vercel_seed}".encode("utf-8")).hexdigest()
     data = _load_auth_data()
     if not data.get("secret"):
         data["secret"] = secrets.token_hex(32)
