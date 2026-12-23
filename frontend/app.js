@@ -29,6 +29,7 @@ let currentSettings = null;
 let previewBlobUrl = null;
 let previewDebounceTimer = null;
 let dragState = null;
+let pendingFocusDishId = null;
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -237,8 +238,10 @@ function renderEditor() {
       btn.className = "btn btn-secondary btn-sm";
       btn.textContent = label;
       btn.addEventListener("click", () => {
+        const newId = uid();
+        pendingFocusDishId = newId;
         currentMenu.days[dayIdx].dishes.push({
-          id: uid(),
+          id: newId,
           category: cat,
           main_type: mtype,
           is_fit: false,
@@ -460,6 +463,14 @@ function renderEditor() {
         mainLine.className = "dish-main-line";
         mainLine.append(handle, badge, slInput, enInput, rmBtn);
         row.appendChild(mainLine);
+
+        if (pendingFocusDishId && dish.id === pendingFocusDishId) {
+          pendingFocusDishId = null;
+          requestAnimationFrame(() => {
+            slInput.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            slInput.focus();
+          });
+        }
 
         if (dish.category === "glavna_jed") {
           const optsLine = document.createElement("div");
