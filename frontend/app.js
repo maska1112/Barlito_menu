@@ -1007,12 +1007,16 @@ async function init() {
       errEl.classList.remove("hidden");
       return;
     }
+    if (data.token) {
+      setAuthToken(data.token);
+    }
     document.getElementById("auth-code-input").value = "";
     document.getElementById("auth-code-confirm").value = "";
     await checkAuthAndBoot();
   });
 
   document.getElementById("btn-logout").addEventListener("click", async () => {
+    setAuthToken("");
     await fetch("/api/auth/logout", { method: "POST" });
     await checkAuthAndBoot();
   });
