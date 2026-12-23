@@ -118,6 +118,36 @@ function switchTab(tabName) {
 }
 
 const DRAFT_STORAGE_KEY = "barlito_menu_draft_v1";
+const AUTH_TOKEN_KEY = "barlito_auth_token_v1";
+
+function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function setAuthToken(tok) {
+  try {
+    if (tok) localStorage.setItem(AUTH_TOKEN_KEY, tok);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch (_) {}
+}
+
+const _origFetch = window.fetch.bind(window);
+window.fetch = (input, init = {}) => {
+  const url = typeof input === "string" ? input : input?.url || "";
+  if (url.startsWith("/api/")) {
+    const tok = getAuthToken();
+    const headers = new Headers(init.headers || {});
+    if (tok && !headers.has("X-Auth-Token")) {
+      headers.set("X-Auth-Token", tok);
+    }
+    return _origFetch(input, { ...init, headers, credentials: "same-origin" });
+  }
+  return _origFetch(input, init);
+};
 
 function saveDraft() {
   try {
