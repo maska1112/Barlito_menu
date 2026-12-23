@@ -302,14 +302,18 @@ def api_create_preview_pdf(req: PdfExportRequest) -> dict:
     compact_json = json.dumps(req.model_dump(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     encoded_req = base64.urlsafe_b64encode(zlib.compress(compact_json, level=6)).decode("ascii")
     return {
-        "url": f"/api/preview-pdf/{pid}/{quote(filename)}?d={quote(encoded_req)}",
+        "url": f"/api/pdf-view?pid={pid}&filename={quote(filename)}&d={quote(encoded_req)}",
         "filename": filename,
     }
 
 
-@app.get("/api/preview-pdf/{pid}/{filename}", dependencies=[Depends(auth.require_auth)])
-def api_get_preview_pdf(pid: str, filename: str, d: Optional[str] = Query(default=None)) -> Response:
-    pdf_bytes = PREVIEW_CACHE.get(pid)
+@app.get("/api/pdf-view", dependencies=[Depends(auth.require_auth)])
+def api_get_pdf_view(
+    pid: Optional[str] = Query(default=None),
+    filename: str = Query(default="meni.pdf"),
+    d: Optional[str] = Query(default=None),
+) -> Response:
+    pdf_bytes = PREVIEW_CACHE.get(pid) if pid else None
     if pdf_bytes is None and d:
         try:
             raw = zlib.decompress(base64.urlsafe_b64decode(d.encode("ascii")))
