@@ -118,7 +118,35 @@ function switchTab(tabName) {
 }
 
 const DRAFT_STORAGE_KEY = "barlito_menu_draft_v1";
+const SAVED_MENUS_KEY = "barlito_saved_menus_v1";
 const AUTH_TOKEN_KEY = "barlito_auth_token_v1";
+
+function loadLocalSavedMenus() {
+  try {
+    const raw = localStorage.getItem(SAVED_MENUS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveLocalMenuCopy(menu) {
+  try {
+    if (!menu || !menu.id) return;
+    const all = loadLocalSavedMenus();
+    all[menu.id] = menu;
+    localStorage.setItem(SAVED_MENUS_KEY, JSON.stringify(all));
+  } catch (_) {}
+}
+
+function deleteLocalMenuCopy(menuId) {
+  try {
+    const all = loadLocalSavedMenus();
+    delete all[menuId];
+    localStorage.setItem(SAVED_MENUS_KEY, JSON.stringify(all));
+  } catch (_) {}
+}
 
 function getAuthToken() {
   try {
@@ -722,6 +750,7 @@ async function translateAllMissing() {
 }
 
 async function saveCurrentMenu() {
+  saveLocalMenuCopy(currentMenu);
   try {
     const res = await fetch("/api/menus", {
       method: "POST",
@@ -730,6 +759,7 @@ async function saveCurrentMenu() {
     });
     if (!res.ok) throw new Error("Shranjevanje ni uspelo.");
     currentMenu = await res.json();
+    saveLocalMenuCopy(currentMenu);
     showToast("Tedenski meni je shranjen.");
   } catch (err) {
     showToast(err.message);
@@ -741,19 +771,40 @@ async function loadSavedMenusList() {
   listEl.innerHTML = '<p class="muted">Nalagam …</p>';
   try {
     const res = await fetch("/api/menus");
-    const data = await res.json();
-    if (!data.menus || data.menus.length === 0) {
+    const data = res.ok ? await res.json() : { menus: [] };
+    const serverMenus = data.menus || [];
+    const localMap = loadLocalSavedMenus();
+
+    const byId = new Map();
+    Object.values(localMap).forEach((m) => {
+      const dishCount = (m.days || []).reduce((acc, d) => acc + (d.dishes || []).length, 0);
+      byId.set(m.id, {
+        id: m.id,
+        title: m.title || "Neimenovan meni",
+        week_start: m.week_start || "",
+        updated_at: m.updated_at || "",
+        day_count: (m.days || []).length,
+        dish_count: dishCount,
+      });
+    });
+    serverMenus.forEach((m) => byId.set(m.id, m));
+
+    const merged = Array.from(byId.values()).sort((a, b) =>
+      (b.updated_at || "").localeCompare(a.updated_at || "")
+    );
+
+    if (merged.length === 0) {
       listEl.innerHTML = '<p class="muted">Še nimate shranjenih menijev.</p>';
       return;
     }
     listEl.innerHTML = "";
-    data.menus.forEach((m) => {
+    merged.forEach((m) => {
       const item = document.createElement("div");
       item.className = "saved-item";
 
       const info = document.createElement("div");
       info.innerHTML = `<strong>${m.title || "Neimenovan meni"}</strong>
-        <div class="saved-meta">Št. dni: ${m.day_count} | Št. jedi: ${m.dish_count} | Posodobljeno: ${m.updated_at.replace("T", " ").replace("+00:00", "")}</div>`;
+        <div class="saved-meta">Št. dni: ${m.day_count} | Št. jedi: ${m.dish_count} | Posodobljeno: ${(m.updated_at || "").replace("T", " ").replace("+00:00", "")}</div>`;
 
       const actions = document.createElement("div");
       actions.className = "action-group";
@@ -765,9 +816,15 @@ async function loadSavedMenusList() {
         const r = await fetch(`/api/menus/${m.id}`);
         if (r.ok) {
           currentMenu = await r.json();
+          saveLocalMenuCopy(currentMenu);
           renderEditor();
           switchTab("editor");
           showToast("Meni je naložen.");
+        } else if (localMap[m.id]) {
+          currentMenu = localMap[m.id];
+          renderEditor();
+          switchTab("editor");
+          showToast("Meni je naložen iz brskalnika.");
         }
       });
 
@@ -776,11 +833,10 @@ async function loadSavedMenusList() {
       delBtn.textContent = "Izbriši";
       delBtn.addEventListener("click", async () => {
         if (!confirm(`Ali res želite izbrisati meni »${m.title}«?`)) return;
-        const r = await fetch(`/api/menus/${m.id}`, { method: "DELETE" });
-        if (r.ok) {
-          showToast("Meni je izbrisan.");
-          loadSavedMenusList();
-        }
+        deleteLocalMenuCopy(m.id);
+        await fetch(`/api/menus/${m.id}`, { method: "DELETE" }).catch(() => {});
+        showToast("Meni je izbrisan.");
+        loadSavedMenusList();
       });
 
       actions.append(openBtn, delBtn);
