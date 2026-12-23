@@ -996,12 +996,23 @@ async function init() {
     }
 
     const endpoint = isSetup ? "/api/auth/setup" : "/api/auth/login";
-    const res = await fetch(endpoint, {
+    let res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code }),
     });
-    const data = await res.json().catch(() => ({}));
+    let data = await res.json().catch(() => ({}));
+    if (!res.ok && isSetup && res.status === 400) {
+      res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        await checkAuthAndBoot();
+      }
+    }
     if (!res.ok) {
       errEl.textContent = data.detail || "Prijava ni uspela.";
       errEl.classList.remove("hidden");
@@ -1037,6 +1048,16 @@ async function init() {
     } else {
       showToast(data.detail || "Sprememba kode ni uspela.");
     }
+  });
+
+  document.querySelectorAll(".toggle-pw").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.target);
+      if (!target) return;
+      const show = target.type === "password";
+      target.type = show ? "text" : "password";
+      btn.textContent = show ? "Skrij" : "Pokaži";
+    });
   });
 
   renderEditor();

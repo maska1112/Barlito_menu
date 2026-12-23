@@ -37,12 +37,18 @@
       <form id="auth-form" class="auth-form">
         <div class="field-group">
           <label for="auth-code-input">Koda za dostop</label>
-          <input id="auth-code-input" type="password" placeholder="Vnesite kodo (min. 4 znaki)" required
-            autocomplete="current-password" />
+          <div class="password-wrap">
+            <input id="auth-code-input" type="password" placeholder="Vnesite kodo (min. 4 znaki)" required
+              autocomplete="current-password" />
+            <button type="button" class="btn btn-secondary btn-sm toggle-pw" data-target="auth-code-input">Pokaži</button>
+          </div>
         </div>
         <div id="auth-confirm-wrap" class="field-group hidden">
           <label for="auth-code-confirm">Ponovite kodo za dostop</label>
-          <input id="auth-code-confirm" type="password" placeholder="Ponovite kodo" autocomplete="new-password" />
+          <div class="password-wrap">
+            <input id="auth-code-confirm" type="password" placeholder="Ponovite kodo" autocomplete="new-password" />
+            <button type="button" class="btn btn-secondary btn-sm toggle-pw" data-target="auth-code-confirm">Pokaži</button>
+          </div>
         </div>
         <div id="auth-error" class="alert alert-warning hidden"></div>
         <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-block">Prijava</button>
