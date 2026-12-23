@@ -949,7 +949,7 @@ function bindEvents() {
 }
 
 async function checkAuthAndBoot() {
-  const res = await fetch("/api/auth/status");
+  const res = await fetch("/api/auth/status", { cache: "no-store" });
   const status = await res.json();
   const overlay = document.getElementById("auth-overlay");
   const logoutBtn = document.getElementById("btn-logout");
@@ -1003,6 +1003,9 @@ async function init() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (isSetup && res.status === 400) {
+        await checkAuthAndBoot();
+      }
       errEl.textContent = data.detail || "Prijava ni uspela.";
       errEl.classList.remove("hidden");
       return;

@@ -52,7 +52,8 @@ class ChangeCodeRequest(BaseModel):
 
 
 @app.get("/api/auth/status")
-def api_auth_status(request: Request) -> dict:
+def api_auth_status(request: Request, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
     return {
         "configured": auth.is_configured(),
         "authenticated": auth.is_request_authenticated(request),

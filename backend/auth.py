@@ -43,6 +43,9 @@ def _get_secret() -> str:
     env_secret = os.environ.get("BARLITO_SECRET", "").strip()
     if env_secret:
         return env_secret
+    env_code = os.environ.get("BARLITO_ACCESS_CODE", "").strip()
+    if env_code:
+        return hashlib.sha256(f"barlito-session:{env_code}".encode("utf-8")).hexdigest()
     data = _load_auth_data()
     if not data.get("secret"):
         data["secret"] = secrets.token_hex(32)
