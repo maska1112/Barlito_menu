@@ -139,7 +139,11 @@ def verify_session_token(token: Optional[str]) -> bool:
 
 
 def is_request_authenticated(request: Request) -> bool:
-    token = request.cookies.get(COOKIE_NAME)
+    token = (
+        request.cookies.get(COOKIE_NAME)
+        or request.headers.get("X-Auth-Token")
+        or request.query_params.get("token")
+    )
     return verify_session_token(token)
 
 

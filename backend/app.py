@@ -74,7 +74,7 @@ def api_auth_setup(req: AuthCodeRequest, response: Response) -> dict:
         samesite="lax",
         max_age=auth.SESSION_TTL_SECONDS,
     )
-    return {"authenticated": True}
+    return {"authenticated": True, "token": token}
 
 
 @app.post("/api/auth/login")
@@ -91,7 +91,7 @@ def api_auth_login(req: AuthCodeRequest, response: Response) -> dict:
         samesite="lax",
         max_age=auth.SESSION_TTL_SECONDS,
     )
-    return {"authenticated": True}
+    return {"authenticated": True, "token": token}
 
 
 @app.post("/api/auth/logout")
