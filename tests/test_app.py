@@ -204,6 +204,15 @@ def test_api_workflow():
     assert "soup" in tr[0]["translated_text"].lower()
     assert "chicken" in tr[1]["translated_text"].lower()
 
+    # Stateless preview works even if in-memory PREVIEW_CACHE is cleared (Vercel serverless)
+    from backend.app import PREVIEW_CACHE
+    r_prev = client.post("/api/preview-pdf", json={"menu": saved, "doc_type": "styled", "language": "sl", "categories": ["juha", "glavna_jed", "sladica"]})
+    assert r_prev.status_code == 200
+    PREVIEW_CACHE.clear()
+    r_get = client.get(r_prev.json()["url"])
+    assert r_get.status_code == 200
+    assert r_get.content.startswith(b"%PDF")
+
     # Delete menu
     res = client.delete("/api/menus/testweek")
     assert res.status_code == 200

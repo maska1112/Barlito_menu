@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import base64
+import json
 from pathlib import Path
 from typing import Optional
 from urllib.parse import quote
 import uuid
+import zlib
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -295,12 +298,25 @@ def api_create_preview_pdf(req: PdfExportRequest) -> dict:
     if len(PREVIEW_CACHE) > 20:
         oldest_key = next(iter(PREVIEW_CACHE))
         PREVIEW_CACHE.pop(oldest_key, None)
-    return {"url": f"/api/preview-pdf/{pid}/{quote(filename)}", "filename": filename}
+
+    compact_json = json.dumps(req.model_dump(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    encoded_req = base64.urlsafe_b64encode(zlib.compress(compact_json, level=6)).decode("ascii")
+    return {
+        "url": f"/api/preview-pdf/{pid}/{quote(filename)}?d={quote(encoded_req)}",
+        "filename": filename,
+    }
 
 
 @app.get("/api/preview-pdf/{pid}/{filename}", dependencies=[Depends(auth.require_auth)])
-def api_get_preview_pdf(pid: str, filename: str) -> Response:
+def api_get_preview_pdf(pid: str, filename: str, d: Optional[str] = Query(default=None)) -> Response:
     pdf_bytes = PREVIEW_CACHE.get(pid)
+    if pdf_bytes is None and d:
+        try:
+            raw = zlib.decompress(base64.urlsafe_b64decode(d.encode("ascii")))
+            req = PdfExportRequest(**json.loads(raw.decode("utf-8")))
+            pdf_bytes, _ = _render_pdf_and_filename(req)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Neveljaven predogled.") from exc
     if pdf_bytes is None:
         raise HTTPException(status_code=404, detail="Predogled je potekel.")
     return Response(
