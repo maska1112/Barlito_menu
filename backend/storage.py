@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -31,6 +32,21 @@ MENUS_DIR = DATA_DIR / "menus"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 LOGO_DIR = DATA_DIR / "logo"
 
+_MONGO_CLIENT = None
+
+
+def _get_mongo_db():
+    global _MONGO_CLIENT
+    uri = os.environ.get("MONGODB_URI", "").strip()
+    if not uri:
+        return None
+    if _MONGO_CLIENT is None:
+        from pymongo import MongoClient
+
+        _MONGO_CLIENT = MongoClient(uri, serverSelectionTimeoutMS=5000)
+    db_name = os.environ.get("MONGODB_DB_NAME", "barlito_menu").strip() or "barlito_menu"
+    return _MONGO_CLIENT[db_name]
+
 
 def ensure_data_dirs() -> None:
     MENUS_DIR.mkdir(parents=True, exist_ok=True)
@@ -43,6 +59,26 @@ def _now_iso() -> str:
 
 def load_settings() -> AppSettings:
     ensure_data_dirs()
+    db = _get_mongo_db()
+    if db is not None:
+        doc = db.settings.find_one({"_id": "default"})
+        if doc:
+            doc.pop("_id", None)
+            doc.pop("logo_b64", None)
+            return AppSettings(**doc)
+        if SETTINGS_FILE.exists():
+            with SETTINGS_FILE.open("r", encoding="utf-8") as f:
+                seed = AppSettings(**json.load(f))
+        else:
+            seed = AppSettings()
+        payload = seed.model_dump()
+        if seed.logo_filename:
+            logo_candidate = LOGO_DIR / seed.logo_filename
+            if logo_candidate.exists():
+                payload["logo_b64"] = base64.b64encode(logo_candidate.read_bytes()).decode("ascii")
+        db.settings.replace_one({"_id": "default"}, {"_id": "default", **payload}, upsert=True)
+        return seed
+
     if not SETTINGS_FILE.exists():
         settings = AppSettings()
         save_settings(settings)
@@ -54,6 +90,15 @@ def load_settings() -> AppSettings:
 
 def save_settings(settings: AppSettings) -> AppSettings:
     ensure_data_dirs()
+    db = _get_mongo_db()
+    if db is not None:
+        existing = db.settings.find_one({"_id": "default"}) or {}
+        doc = {"_id": "default", **settings.model_dump()}
+        if settings.logo_filename and existing.get("logo_b64"):
+            doc["logo_b64"] = existing["logo_b64"]
+        db.settings.replace_one({"_id": "default"}, doc, upsert=True)
+        return settings
+
     with SETTINGS_FILE.open("w", encoding="utf-8") as f:
         json.dump(settings.model_dump(), f, ensure_ascii=False, indent=2)
     return settings
@@ -64,8 +109,17 @@ def get_logo_path(settings: Optional[AppSettings] = None) -> Optional[Path]:
         settings = load_settings()
     if not settings.logo_filename:
         return None
+    ensure_data_dirs()
     candidate = LOGO_DIR / settings.logo_filename
-    return candidate if candidate.exists() else None
+    if candidate.exists():
+        return candidate
+    db = _get_mongo_db()
+    if db is not None:
+        doc = db.settings.find_one({"_id": "default"})
+        if doc and doc.get("logo_b64"):
+            candidate.write_bytes(base64.b64decode(doc["logo_b64"]))
+            return candidate
+    return None
 
 
 def save_logo(filename: str, content: bytes) -> str:
@@ -80,7 +134,16 @@ def save_logo(filename: str, content: bytes) -> str:
 
     settings = load_settings()
     settings.logo_filename = target_name
-    save_settings(settings)
+    db = _get_mongo_db()
+    if db is not None:
+        doc = {
+            "_id": "default",
+            **settings.model_dump(),
+            "logo_b64": base64.b64encode(content).decode("ascii"),
+        }
+        db.settings.replace_one({"_id": "default"}, doc, upsert=True)
+    else:
+        save_settings(settings)
     return target_name
 
 
@@ -91,12 +154,36 @@ def delete_logo() -> None:
             existing.unlink()
     settings = load_settings()
     settings.logo_filename = None
-    save_settings(settings)
+    db = _get_mongo_db()
+    if db is not None:
+        db.settings.replace_one(
+            {"_id": "default"}, {"_id": "default", **settings.model_dump()}, upsert=True
+        )
+    else:
+        save_settings(settings)
 
 
 def list_menus() -> list[dict]:
     ensure_data_dirs()
-    items: list[dict] = []
+    db = _get_mongo_db()
+    if db is not None:
+        items: list[dict] = []
+        for doc in db.menus.find({}):
+            dish_count = sum(len(d.get("dishes", [])) for d in doc.get("days", []))
+            items.append(
+                {
+                    "id": doc["id"],
+                    "title": doc.get("title", "Neimenovan meni"),
+                    "week_start": doc.get("week_start", ""),
+                    "updated_at": doc.get("updated_at", ""),
+                    "day_count": len(doc.get("days", [])),
+                    "dish_count": dish_count,
+                }
+            )
+        items.sort(key=lambda x: x.get("updated_at", ""), reverse=True)
+        return items
+
+    items = []
     for path in MENUS_DIR.glob("*.json"):
         try:
             with path.open("r", encoding="utf-8") as f:
@@ -120,6 +207,14 @@ def list_menus() -> list[dict]:
 
 def load_menu(menu_id: str) -> Optional[WeeklyMenu]:
     ensure_data_dirs()
+    db = _get_mongo_db()
+    if db is not None:
+        doc = db.menus.find_one({"_id": menu_id})
+        if not doc:
+            return None
+        doc.pop("_id", None)
+        return WeeklyMenu(**doc)
+
     path = MENUS_DIR / f"{menu_id}.json"
     if not path.exists():
         return None
@@ -136,6 +231,13 @@ def save_menu(menu: WeeklyMenu) -> WeeklyMenu:
     if not menu.created_at:
         menu.created_at = now
     menu.updated_at = now
+
+    db = _get_mongo_db()
+    if db is not None:
+        doc = {"_id": menu.id, **menu.model_dump()}
+        db.menus.replace_one({"_id": menu.id}, doc, upsert=True)
+        return menu
+
     path = MENUS_DIR / f"{menu.id}.json"
     with path.open("w", encoding="utf-8") as f:
         json.dump(menu.model_dump(), f, ensure_ascii=False, indent=2)
@@ -144,9 +246,13 @@ def save_menu(menu: WeeklyMenu) -> WeeklyMenu:
 
 def delete_menu(menu_id: str) -> bool:
     ensure_data_dirs()
+    db = _get_mongo_db()
+    if db is not None:
+        res = db.menus.delete_one({"_id": menu_id})
+        return res.deleted_count > 0
+
     path = MENUS_DIR / f"{menu_id}.json"
     if path.exists():
         path.unlink()
         return True
     return False
-
