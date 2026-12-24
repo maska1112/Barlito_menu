@@ -195,8 +195,8 @@ def _format_date_range(menu: WeeklyMenu, lang: str) -> str:
         start_d = date.fromisoformat(dates[0])
         end_d = date.fromisoformat(dates[-1])
         if lang == "en":
-            return f"{start_d.strftime('%d %b')} – {end_d.strftime('%d %b %Y')}"
-        return f"{start_d.strftime('%d. %m.')} – {end_d.strftime('%d. %m. %Y')}"
+            return f"{start_d.strftime('%d %b')} - {end_d.strftime('%d %b %Y')}"
+        return f"{start_d.strftime('%d. %m.')} - {end_d.strftime('%d. %m. %Y')}"
     except ValueError:
         return ""
 
@@ -530,8 +530,8 @@ def generate_list_pdf(
         y = page_h - 20 * mm
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 16)
-        base_title = menu.title.strip() or "Tedenski jedilnik"
-        title = f"Riko — {base_title}" if only_riko else base_title
+        base_title = (menu.title.strip() or "Tedenski jedilnik").replace("—", "-").replace("–", "-")
+        title = f"Riko - {base_title}" if only_riko else base_title
         c.drawString(margin_x, y, title)
         y -= 12
 
@@ -642,8 +642,8 @@ def generate_list_pdf(
         y = page_h - 20 * mm
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 16)
-        base_title = menu.title.strip() or "Tedenski jedilnik"
-        title = f"Riko — {base_title}" if only_riko else base_title
+        base_title = (menu.title.strip() or "Tedenski jedilnik").replace("—", "-").replace("–", "-")
+        title = f"Riko - {base_title}" if only_riko else base_title
         c.drawString(margin_x, y, title)
         y -= 12
 
@@ -748,7 +748,7 @@ def generate_email_pdf(
     content_w = page_w - 2 * margin_x
 
     # Title line above table
-    title = menu.title.strip() or "Tedenski jedilnik"
+    title = (menu.title.strip() or "Tedenski jedilnik").replace("—", "-").replace("–", "-")
     c.setFillColor(colors.HexColor("#1F2922"))
     c.setFont("MenuSansBold", 14)
     c.drawString(margin_x, page_h - margin_y - 4, title)
@@ -956,8 +956,8 @@ def generate_list_pdf(
         y = page_h - 20 * mm
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 16)
-        base_title = menu.title.strip() or "Tedenski jedilnik"
-        title = f"Riko — {base_title}" if only_riko else base_title
+        base_title = (menu.title.strip() or "Tedenski jedilnik").replace("—", "-").replace("–", "-")
+        title = f"Riko - {base_title}" if only_riko else base_title
         c.drawString(margin_x, y, title)
         y -= 12
 
@@ -1068,8 +1068,8 @@ def generate_list_pdf(
         y = page_h - 20 * mm
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 16)
-        base_title = menu.title.strip() or "Tedenski jedilnik"
-        title = f"Riko — {base_title}" if only_riko else base_title
+        base_title = (menu.title.strip() or "Tedenski jedilnik").replace("—", "-").replace("–", "-")
+        title = f"Riko - {base_title}" if only_riko else base_title
         c.drawString(margin_x, y, title)
         y -= 12
 
