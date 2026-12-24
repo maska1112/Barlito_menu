@@ -440,15 +440,7 @@ def generate_styled_pdf(
                 curr_y -= row_h + 6.5
 
             # Extra spacing between days
-            curr_y -= 14
-            if d_idx < len(col_days) - 1 and curr_y > footer_top_y + 18:
-                c.saveState()
-                c.setStrokeColor(colors.HexColor("#DDD6CC"))
-                c.setLineWidth(0.5)
-                c.setDash(1, 3)
-                c.line(x_start, curr_y + 7, x_start + col_w, curr_y + 7)
-                c.restoreState()
-                curr_y -= 9
+            curr_y -= 28
 
     render_column(left_days, left_x)
     render_column(right_days, right_x)
