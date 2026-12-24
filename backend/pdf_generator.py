@@ -303,19 +303,19 @@ def generate_styled_pdf(
     # Header
     title_text = "Dnevna ponudba" if language == "sl" else "Daily Menu"
     c.setFillColor(text_dark)
-    c.setFont("MenuSerifBold", 22)
+    c.setFont("MenuSerifBold", 25)
     c.drawString(margin_x, top_y, title_text)
 
     # Week range in upper right
     date_range = _format_date_range(menu, language)
 
-    c.setFont("MenuSans", 9.5)
+    c.setFont("MenuSans", 10.5)
     c.setFillColor(text_muted)
     if date_range:
-        c.drawRightString(page_w - margin_x, top_y + 2, date_range)
+        c.drawRightString(page_w - margin_x, top_y + 3, date_range)
 
     # Thin line under title
-    line_y = top_y - 10
+    line_y = top_y - 13
     c.setStrokeColor(accent)
     c.setLineWidth(0.9)
     c.line(margin_x, line_y, page_w - margin_x, line_y)
@@ -332,37 +332,37 @@ def generate_styled_pdf(
     right_days = days[split_idx:]
 
     footer_top_y = 22 * mm
-    start_cols_y = line_y - 13
+    start_cols_y = line_y - 22
 
     dish_style = ParagraphStyle(
         "DishName",
         fontName="MenuSans",
-        fontSize=8.8,
-        leading=11.0,
+        fontSize=10.0,
+        leading=12.8,
         textColor=text_dark,
         alignment=TA_LEFT,
     )
     cat_style = ParagraphStyle(
         "CatLabel",
         fontName="MenuSansItalic",
-        fontSize=7.2,
-        leading=9.0,
+        fontSize=8.0,
+        leading=10.0,
         textColor=accent,
         alignment=TA_LEFT,
     )
     price_style = ParagraphStyle(
         "DishPrice",
         fontName="MenuSansBold",
-        fontSize=8.8,
-        leading=11.0,
+        fontSize=10.0,
+        leading=12.8,
         textColor=text_dark,
         alignment=TA_RIGHT,
     )
 
     def render_column(col_days: list[DayMenu], x_start: float) -> None:
         curr_y = start_cols_y
-        icon_col_w = 12
-        price_col_w = 68
+        icon_col_w = 13
+        price_col_w = 74
         name_col_w = col_w - icon_col_w - price_col_w
 
         for d_idx, day in enumerate(col_days):
@@ -374,15 +374,15 @@ def generate_styled_pdf(
 
             # Day header
             c.setFillColor(text_dark)
-            c.setFont("MenuSerifBold", 11.2)
+            c.setFont("MenuSerifBold", 12.5)
             c.drawString(x_start, curr_y, day_label)
 
             if date_label:
                 c.setFillColor(text_muted)
-                c.setFont("MenuSans", 8.5)
+                c.setFont("MenuSans", 9.5)
                 c.drawRightString(x_start + col_w, curr_y + 1, date_label)
 
-            curr_y -= 4.5
+            curr_y -= 5.5
 
             # Dotted divider line under day header
             c.saveState()
@@ -437,18 +437,18 @@ def generate_styled_pdf(
 
                 p_name.drawOn(c, x_start + icon_col_w, curr_y - nh)
 
-                curr_y -= nh + 4.5
+                curr_y -= nh + 5.5
 
             # Extra spacing between days
-            curr_y -= 13
+            curr_y -= 14
             if d_idx < len(col_days) - 1 and curr_y > footer_top_y + 18:
                 c.saveState()
                 c.setStrokeColor(colors.HexColor("#DDD6CC"))
                 c.setLineWidth(0.5)
                 c.setDash(1, 3)
-                c.line(x_start, curr_y + 6, x_start + col_w, curr_y + 6)
+                c.line(x_start, curr_y + 7, x_start + col_w, curr_y + 7)
                 c.restoreState()
-                curr_y -= 8
+                curr_y -= 9
 
     render_column(left_days, left_x)
     render_column(right_days, right_x)
