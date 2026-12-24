@@ -404,11 +404,17 @@ function renderEditor() {
 
         const slInput = document.createElement("input");
         slInput.type = "text";
+        slInput.name = `dish_sl_${dayIdx}_${dishIdx}`;
+        slInput.autocomplete = "off";
+        slInput.setAttribute("data-lpignore", "true");
         slInput.placeholder = "Slovensko ime jedi *";
         slInput.value = dish.name_sl || "";
 
         const enInput = document.createElement("input");
         enInput.type = "text";
+        enInput.name = `dish_en_${dayIdx}_${dishIdx}`;
+        enInput.autocomplete = "off";
+        enInput.setAttribute("data-lpignore", "true");
         enInput.placeholder = "Angleško ime jedi (English)";
         enInput.value = dish.name_en || "";
         let enManuallyEdited = Boolean((dish.name_en || "").trim());
