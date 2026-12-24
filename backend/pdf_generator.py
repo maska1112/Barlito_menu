@@ -837,14 +837,9 @@ def generate_email_pdf(
     fit_cells: list[tuple[int, int]] = []
     riko_cells: list[tuple[int, int]] = []
     riko_img_tag = (
-        f'<img src="{escape(str(RIKO_ICON_PATH))}" width="11" height="11" valign="middle"/> '
+        f'<img src="{escape(str(RIKO_ICON_PATH))}" width="11" height="11" valign="middle"/>&nbsp;'
         if RIKO_ICON_PATH.exists()
         else '<font color="#1B2A52"><b>[RIKO]</b></font> '
-    )
-    fit_img_tag = (
-        f'<img src="{escape(str(FIT_ICON_PATH))}" width="12" height="12" valign="middle"/> '
-        if FIT_ICON_PATH.exists()
-        else '<font color="#2E7D32">■</font> '
     )
 
     for r_offset, (row_label, cat, mtype_filter) in enumerate(row_defs, start=1):
@@ -852,7 +847,6 @@ def generate_email_pdf(
         for c_offset, day in enumerate(days, start=1):
             matching: list[str] = []
             has_fit = False
-            has_riko = False
             for dish in day.dishes:
                 if dish.category != cat:
                     continue
@@ -863,15 +857,11 @@ def generate_email_pdf(
                     prefix = ""
                     if cat == "glavna_jed" and dish.is_fit:
                         has_fit = True
-                        prefix += fit_img_tag
                     if cat == "glavna_jed" and dish.is_riko:
-                        has_riko = True
                         prefix += riko_img_tag
                     matching.append(f"{prefix}{escape(name)}")
             if has_fit:
                 fit_cells.append((c_offset, r_offset))
-            elif has_riko:
-                riko_cells.append((c_offset, r_offset))
             cell_html = "<br/><br/>".join(matching) if matching else ""
             row_cells.append(Paragraph(cell_html, cell_style))
         table_data.append(row_cells)
@@ -903,9 +893,7 @@ def generate_email_pdf(
     for r_idx in range(1, len(table_data)):
         if r_idx % 2 == 0:
             style_cmds.append(("BACKGROUND", (1, r_idx), (-1, r_idx), colors.HexColor("#FAFBFA")))
-    # Highlight Riko cells with a soft navy-blue tint and Fit cells with a soft green tint
-    for col_i, row_i in riko_cells:
-        style_cmds.append(("BACKGROUND", (col_i, row_i), (col_i, row_i), colors.HexColor("#EDF1F7")))
+    # Highlight Fit cells with a soft green tint
     for col_i, row_i in fit_cells:
         style_cmds.append(("BACKGROUND", (col_i, row_i), (col_i, row_i), colors.HexColor("#E4F1E5")))
     tbl.setStyle(TableStyle(style_cmds))
