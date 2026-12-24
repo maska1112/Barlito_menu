@@ -413,32 +413,31 @@ def generate_styled_pdf(
                     if mtype_lbl:
                         safe_name = f'<font color="#8C6D46"><b>{escape(mtype_lbl)}:</b></font> {safe_name}'
 
-                # Show category label + fixed category price when category changes
-                if dish.category != last_cat:
-                    cat_text = CATEGORY_LABELS[language][dish.category]
-                    cat_price = CATEGORY_FIXED_PRICES.get(dish.category, "")
-                    p_cat = Paragraph(escape(cat_text), cat_style)
-                    _, cat_h = p_cat.wrap(name_col_w, 20)
-                    if curr_y - cat_h < footer_top_y:
-                        break
-                    _draw_category_icon(c, dish.category, x_start + 1, curr_y - cat_h + 1, accent)
-                    p_cat.drawOn(c, x_start + icon_col_w, curr_y - cat_h)
-                    if cat_price:
-                        p_cat_price = Paragraph(escape(cat_price), price_style)
-                        _, cph = p_cat_price.wrap(price_col_w, 20)
-                        p_cat_price.drawOn(c, x_start + icon_col_w + name_col_w, curr_y - cph)
-                    curr_y -= cat_h + 2
-                    last_cat = dish.category
+                is_new_cat = dish.category != last_cat
+                cat_price = CATEGORY_FIXED_PRICES.get(dish.category, "") if is_new_cat else ""
 
                 p_name = Paragraph(safe_name, dish_style)
-                _, nh = p_name.wrap(col_w - icon_col_w, 120)
+                _, nh = p_name.wrap(name_col_w, 120)
 
-                if curr_y - nh < footer_top_y:
+                ph = 0
+                p_price = None
+                if cat_price:
+                    p_price = Paragraph(escape(cat_price), price_style)
+                    _, ph = p_price.wrap(price_col_w, 40)
+                row_h = max(nh, ph)
+
+                if curr_y - row_h < footer_top_y:
                     break
 
-                p_name.drawOn(c, x_start + icon_col_w, curr_y - nh)
+                if is_new_cat:
+                    _draw_category_icon(c, dish.category, x_start + 1, curr_y - 10, accent)
+                    last_cat = dish.category
 
-                curr_y -= nh + 5.5
+                p_name.drawOn(c, x_start + icon_col_w, curr_y - nh)
+                if p_price is not None:
+                    p_price.drawOn(c, x_start + icon_col_w + name_col_w, curr_y - ph)
+
+                curr_y -= row_h + 6.5
 
             # Extra spacing between days
             curr_y -= 14
