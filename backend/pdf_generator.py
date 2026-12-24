@@ -22,6 +22,7 @@ from reportlab.platypus import Paragraph, Table, TableStyle
 from .models import AppSettings, CategoryType, DayMenu, Dish, MainType, WeeklyMenu
 
 RIKO_ICON_PATH = Path(__file__).resolve().parent / "assets" / "riko_icon.png"
+FIT_ICON_PATH = Path(__file__).resolve().parent / "assets" / "fit_icon.png"
 
 CATEGORY_LABELS = {
     "sl": {
@@ -570,8 +571,7 @@ def generate_list_pdf(
             curr_y = draw_header()
 
         day_label = DAY_NAMES["sl"].get(day.day_key, day.day_key)
-        date_label = _format_display_date(day.date, "sl")
-        header_str = f"{day_label}, {date_label}" if date_label else day_label
+        header_str = day_label
 
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 11.5)
@@ -682,8 +682,7 @@ def generate_list_pdf(
             curr_y = draw_header()
 
         day_label = DAY_NAMES["sl"].get(day.day_key, day.day_key)
-        date_label = _format_display_date(day.date, "sl")
-        header_str = f"{day_label}, {date_label}" if date_label else day_label
+        header_str = day_label
 
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 11.5)
@@ -842,6 +841,11 @@ def generate_email_pdf(
         if RIKO_ICON_PATH.exists()
         else '<font color="#1B2A52"><b>[RIKO]</b></font> '
     )
+    fit_img_tag = (
+        f'<img src="{escape(str(FIT_ICON_PATH))}" width="12" height="12" valign="middle"/> '
+        if FIT_ICON_PATH.exists()
+        else '<font color="#2E7D32">■</font> '
+    )
 
     for r_offset, (row_label, cat, mtype_filter) in enumerate(row_defs, start=1):
         row_cells = [Paragraph(escape(row_label), row_label_style)]
@@ -859,7 +863,7 @@ def generate_email_pdf(
                     prefix = ""
                     if cat == "glavna_jed" and dish.is_fit:
                         has_fit = True
-                        prefix += '<font color="#2E7D32">■</font> '
+                        prefix += fit_img_tag
                     if cat == "glavna_jed" and dish.is_riko:
                         has_riko = True
                         prefix += riko_img_tag
@@ -996,8 +1000,7 @@ def generate_list_pdf(
             curr_y = draw_header()
 
         day_label = DAY_NAMES["sl"].get(day.day_key, day.day_key)
-        date_label = _format_display_date(day.date, "sl")
-        header_str = f"{day_label}, {date_label}" if date_label else day_label
+        header_str = day_label
 
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 11.5)
@@ -1108,8 +1111,7 @@ def generate_list_pdf(
             curr_y = draw_header()
 
         day_label = DAY_NAMES["sl"].get(day.day_key, day.day_key)
-        date_label = _format_display_date(day.date, "sl")
-        header_str = f"{day_label}, {date_label}" if date_label else day_label
+        header_str = day_label
 
         c.setFillColor(text_dark)
         c.setFont("MenuSansBold", 11.5)
