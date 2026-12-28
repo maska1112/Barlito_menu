@@ -603,7 +603,7 @@ async function refreshPdfPreview() {
       URL.revokeObjectURL(previewBlobUrl);
     }
     previewBlobUrl = URL.createObjectURL(blob);
-    document.getElementById("pdf-preview-frame").src = `${previewBlobUrl}#toolbar=0`;
+    document.getElementById("pdf-preview-frame").src = previewBlobUrl;
     statusEl.textContent = "Predogled posodobljen";
   } catch (err) {
     statusEl.textContent = err.message;
