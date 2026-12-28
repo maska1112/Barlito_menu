@@ -286,7 +286,7 @@ def _render_pdf_and_filename(req: PdfExportRequest) -> tuple[bytes, str]:
             req.include_prices,
             req.only_riko,
         )
-        prefix = "Daily menu" if req.language == "en" else "Dnevna ponudba"
+        prefix = "BRAGG_ANG" if req.language == "en" else "BRAGG_SLO"
         filename = f"{prefix}_{date_tag}.pdf"
     return pdf_bytes, filename
 

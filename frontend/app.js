@@ -603,7 +603,7 @@ async function refreshPdfPreview() {
       URL.revokeObjectURL(previewBlobUrl);
     }
     previewBlobUrl = URL.createObjectURL(blob);
-    document.getElementById("pdf-preview-frame").src = previewBlobUrl;
+    document.getElementById("pdf-preview-frame").src = `${previewBlobUrl}#toolbar=0`;
     statusEl.textContent = "Predogled posodobljen";
   } catch (err) {
     statusEl.textContent = err.message;
@@ -657,7 +657,7 @@ async function downloadPdf() {
     } else if (opts.doc_type === "list") {
       a.download = opts.only_riko ? `Riko_${dateTag}.pdf` : `Zunanji_${dateTag}.pdf`;
     } else {
-      a.download = opts.language === "en" ? `Daily menu_${dateTag}.pdf` : `Dnevna ponudba_${dateTag}.pdf`;
+      a.download = opts.language === "en" ? `BRAGG_ANG_${dateTag}.pdf` : `BRAGG_SLO_${dateTag}.pdf`;
     }
     document.body.appendChild(a);
     a.click();
