@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import auth
+from . import auth, storage
 from .excel_io import generate_sample_xlsx, parse_menu_spreadsheet
 from .models import AppSettings, PdfExportRequest, WeeklyMenu
 from .pdf_generator import generate_email_pdf, generate_list_pdf, generate_styled_pdf
@@ -126,6 +126,11 @@ def api_translate_cache(item: TranslateCacheItem) -> dict:
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/api/storage-status", dependencies=[Depends(auth.require_auth)])
+def api_storage_status() -> dict:
+    return storage.storage_diagnostics()
 
 
 @app.get("/api/menus", dependencies=[Depends(auth.require_auth)])

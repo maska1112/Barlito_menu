@@ -48,6 +48,29 @@ def _get_mongo_db():
     return _MONGO_CLIENT[db_name]
 
 
+def storage_diagnostics() -> dict:
+    uri = os.environ.get("MONGODB_URI", "").strip()
+    if not uri:
+        return {"mode": "local", "mongodb_configured": False, "mongodb_ok": None}
+    try:
+        db = _get_mongo_db()
+        db.command("ping")
+        count = db.menus.count_documents({})
+        return {
+            "mode": "mongodb",
+            "mongodb_configured": True,
+            "mongodb_ok": True,
+            "menu_count": count,
+        }
+    except Exception as exc:
+        return {
+            "mode": "mongodb",
+            "mongodb_configured": True,
+            "mongodb_ok": False,
+            "error": str(exc),
+        }
+
+
 def ensure_data_dirs() -> None:
     MENUS_DIR.mkdir(parents=True, exist_ok=True)
     LOGO_DIR.mkdir(parents=True, exist_ok=True)

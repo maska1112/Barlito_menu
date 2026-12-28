@@ -787,9 +787,26 @@ async function loadSavedMenusList() {
   const listEl = document.getElementById("saved-menus-list");
   listEl.innerHTML = '<p class="muted">Nalagam …</p>';
   try {
-    const res = await fetch("/api/menus");
+    const [res, statusRes] = await Promise.all([
+      fetch("/api/menus"),
+      fetch("/api/storage-status").catch(() => null),
+    ]);
+    let storageBanner = "";
+    if (statusRes && statusRes.ok) {
+      const st = await statusRes.json();
+      if (st.mongodb_configured && st.mongodb_ok === false) {
+        storageBanner = `<div class="alert alert-warning"><strong>Povezava z MongoDB bazo ni uspela:</strong> ${st.error || "Preverite MONGODB_URI."}</div>`;
+      } else if (!st.mongodb_configured) {
+        storageBanner = `<div class="alert alert-warning">Strežnik trenutno nima nastavljene MongoDB baze (<code>MONGODB_URI</code>), zato se meniji med različnimi računalniki ne delijo.</div>`;
+      }
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      storageBanner += `<div class="alert alert-warning">Napaka strežnika pri branju menijev: ${err.detail || res.status}</div>`;
+    }
     const data = res.ok ? await res.json() : { menus: [] };
     const serverMenus = data.menus || [];
+    const serverIds = new Set(serverMenus.map((m) => m.id));
     const localMap = loadLocalSavedMenus();
 
     const byId = new Map();
@@ -811,10 +828,33 @@ async function loadSavedMenusList() {
     );
 
     if (merged.length === 0) {
-      listEl.innerHTML = '<p class="muted">Še nimate shranjenih menijev.</p>';
+      listEl.innerHTML = storageBanner + '<p class="muted">Še nimate shranjenih menijev.</p>';
       return;
     }
-    listEl.innerHTML = "";
+    listEl.innerHTML = storageBanner;
+    const unsyncedLocal = Object.values(localMap).filter((m) => !serverIds.has(m.id));
+    if (unsyncedLocal.length > 0 && res.ok) {
+      const syncWrap = document.createElement("div");
+      syncWrap.className = "alert alert-warning";
+      syncWrap.innerHTML = `<strong>${unsyncedLocal.length} shranjen(ih) menijev je samo v tem brskalniku.</strong> `;
+      const syncBtn = document.createElement("button");
+      syncBtn.type = "button";
+      syncBtn.className = "btn btn-primary btn-sm";
+      syncBtn.textContent = "Shrani v bazo za vse računalnike";
+      syncBtn.addEventListener("click", async () => {
+        for (const m of unsyncedLocal) {
+          await fetch("/api/menus", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(m),
+          });
+        }
+        showToast("Meniji so sinhronizirani v bazo.");
+        loadSavedMenusList();
+      });
+      syncWrap.appendChild(syncBtn);
+      listEl.appendChild(syncWrap);
+    }
     merged.forEach((m) => {
       const item = document.createElement("div");
       item.className = "saved-item";
