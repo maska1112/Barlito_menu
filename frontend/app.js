@@ -586,7 +586,7 @@ async function refreshPdfPreview() {
 
   statusEl.textContent = "Pripravljam predogled …";
   try {
-    const res = await fetch("/api/preview-pdf", {
+    const res = await fetch("/api/export-pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -598,12 +598,12 @@ async function refreshPdfPreview() {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || "Napaka pri pripravi PDF-ja.");
     }
-    const data = await res.json();
-    const tok = getAuthToken();
-    const sep = data.url.includes("?") ? "&" : "?";
-    document.getElementById("pdf-preview-frame").src = tok
-      ? `${data.url}${sep}token=${encodeURIComponent(tok)}`
-      : data.url;
+    const blob = await res.blob();
+    if (previewBlobUrl) {
+      URL.revokeObjectURL(previewBlobUrl);
+    }
+    previewBlobUrl = URL.createObjectURL(blob);
+    document.getElementById("pdf-preview-frame").src = previewBlobUrl;
     statusEl.textContent = "Predogled posodobljen";
   } catch (err) {
     statusEl.textContent = err.message;
